@@ -1,0 +1,1 @@
+{"dependencies":{"@forge/api":"^5.0.0","@forge/bridge":"^7.4.0","@forge/react":"^12.6.0","@forge/resolver":"^1.0.0","react":"^18.3.1"},"description":"Turn security findings into triaged Jira tickets (Codegeist 2026)","main":"src/index.js","name":"security-triage","scripts":{"test":"node --test test/*.test.js"},"type":"module","version":"0.1.0"}

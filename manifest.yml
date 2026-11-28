@@ -1,0 +1,85 @@
+modules:
+  jira:issuePanel:
+    - key: security-triage-panel
+      resource: main
+      resolver:
+        function: panel-resolver
+      render: native
+      title: Security Triage
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:issueAction:
+    - key: security-triage-action
+      function: triage-action
+      title: Triage as security finding
+      description: Re-triage the current issue as a security finding; the panel shows the triage result.
+      actionVerb: GET
+  scheduledTrigger:
+    - key: security-triage-scheduled
+      function: scheduled-triage
+      interval: hour
+  webtrigger:
+    - key: security-triage-ingest
+      function: ingest-finding
+  rovo:agent:
+    - key: security-triage-agent
+      name: Security Triage
+      description: Triage security findings into Jira tickets with severity, CWE/CVSS
+        mapping and similar-issue context.
+      prompt: >
+        You are Security Triage, an agent that turns security findings into
+        well-triaged Jira tickets. When given a finding (scanner output, CVE,
+        CWE, CVSS score, or a bug report), call the triage-finding action to map
+        severity to Jira priority, labels and assignee suggestions, then check
+        for similar existing issues before creating a new ticket.
+      actions:
+        - triage-finding
+        - find-similar-issues
+  action:
+    - key: triage-finding
+      name: Triage finding
+      function: triage-finding-action
+      actionVerb: GET
+      description: Map a security finding to Jira priority, labels and assignee.
+      inputs:
+        finding:
+          title: Finding
+          type: string
+          required: true
+          description: The security finding as JSON, with title, description, CVSS, CWE, CVE or scanner fields.
+    - key: find-similar-issues
+      name: Find similar issues
+      function: find-similar-action
+      actionVerb: GET
+      description: Find existing Jira issues similar to a security finding.
+      inputs:
+        finding:
+          title: Finding
+          type: string
+          required: true
+          description: The security finding as JSON, with title, description, CVSS, CWE, CVE or scanner fields.
+  function:
+    - key: panel-resolver
+      handler: index.panelResolver
+    - key: triage-action
+      handler: index.triageAction
+    - key: scheduled-triage
+      handler: index.scheduledTriage
+    - key: ingest-finding
+      handler: index.ingestFinding
+    - key: triage-finding-action
+      handler: index.triageFindingAction
+    - key: find-similar-action
+      handler: index.findSimilarIssuesAction
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/a537e31b-f491-4680-bee6-dd205720bf00
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.summary
+    - storage:app
