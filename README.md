@@ -1,54 +1,44 @@
-# Security Triage — Codegeist 2026 (Forge app)
+# Security Triage, Codegeist 2026 (Forge app for Jira)
 
-Atlassian Forge app: ubah temuan keamanan (dari scanner/SAST/DAST/bug bounty)
-menjadi tiket Jira yang sudah di-triase — severity, CWE/CVSS, prioritas,
-label, assignee suggestion, dan konteks issue serupa.
+Security Triage turns a security finding into a triaged Jira ticket in one click. Open any issue, enter the finding with its CVSS score and CWE, and the app returns severity, Jira priority, a story point estimate, and labels. It checks for similar open issues first, so the same finding is never filed twice. One more click creates the ticket, fully labelled.
 
-## Target
-- Kategori: **Software Teams**
-- Bonus: **Best MCP App** + **Best Rovo Agents**
-- Deadline submit: **20 Des 2026** (resmi 23 Des 04:00 WITA)
-- Demo: video < 5 menit + installation link
+Findings can also arrive automatically through a webhook, so scanners can file them without a human in the loop. A Rovo agent, "Security Triage", does the same triage from Rovo Chat using two reusable actions: `triage-finding` and `find-similar-issues`.
 
-## Cara kerja
-1. Temuan masuk lewat **web trigger** (`POST /ingest`) atau dari panel Jira.
-2. `triageFinding()` memetakan severity/CWE/CVSS ke prioritas Jira,
-   label, dan estimasi — lihat `src/triage.js` (pure, unit-testable).
-3. App mencari issue serupa via JQL (CWE + komponen), lalu membuat
-   issue Jira baru (atau menautkan ke issue yang sudah ada) dengan
-   deskripsi lengkap + konteks.
-4. **Rovo agent** "Security Triage" bisa dipanggil dari Rovo Chat:
-   "triase temuan ini" → agent memanggil action `triage-finding`.
-5. **MCP (bonus, setelah deploy pertama):** action `triage-finding` dan
-   `find-similar-issues` di manifest sudah siap sebagai Rovo actions;
-   ekspos sebagai MCP server menyusul setelah app ter-deploy (butuh
-   endpoint remote yang hidup).
+## Links
 
-## Struktur
-- `manifest.yml` — modul Forge (panel, action, function, trigger, Rovo agent)
-- `src/index.js` — resolver + handler utama
-- `src/triage.js` — mapping severity/CWE/CVSS → prioritas/label (pure)
-- `src/frontend/index.jsx` — panel UI Kit (form triase + buat tiket via resolver)
-- `src/index.js` — resolver + handler utama
+- Devpost submission: https://devpost.com/software/security-triage
+- Demo video (1:17, real app, real ticket): https://youtu.be/5eeC__GSO-8
+- Privacy policy: [PRIVACY.md](PRIVACY.md). The app stores no personal data outside Jira.
 
-## Status (19 Nov 2026 ~17:21 WITA)
-- Forge CLI 15.1.0 TERINSTALL 19 Nov ~14:24 (fault VM hilang; wrapper
-  `~/workspace/tools/codegeist/forge.sh` + chown shim; `forge --version` → 15.1.0).
-- Dependensi app terinstall (`npm install` jalan: @forge/api, @forge/resolver,
-  @forge/ui 1.11.4, react 18).
-- Panel UI Kit ditulis (`src/frontend/index.jsx`, bundle esbuild OK, invoke
-  getTriage/createTicket cocok dengan resolver). Manifest resource diarahkan
-  ke UI Kit (sebelumnya `static/main/build` yang tidak ada — deploy pasti gagal).
-- Semua 6 handler manifest ada sebagai export di `src/index.js`; logika triase
-  lolos 4/4 kasus uji ulang.
-- `forge lint` hanya mentok "Not logged in" — validasi manifest penuh baru bisa
-  setelah login.
-- SISA: token API Atlassian (Suci) → `forge login` → `forge deploy` → install
-  ke dev site → video demo < 5 menit → submit Devpost (target 20 Des).
+Category: Software Teams. Bonus claimed: Best Rovo Agents. This app has no MCP module and does not claim the MCP bonus.
 
-## Perintah (setelah CLI + token siap)
-```
-forge deploy
-forge install --site <dev-site>.atlassian.net --product jira
-forge tunnel   # untuk dev + testing panel
-```
+## Try it
+
+The production installation link for judges is in the "Try it out" section of the Devpost page above.
+
+1. Open the installation link and install Security Triage on your Jira site (production version).
+2. Open any Jira issue and find the "Security Triage" panel.
+3. Enter a finding, for example title "SQL injection in login form", CVSS 9.8, CWE "CWE-89", and the project key of your project, then triage it.
+4. Create the ticket from the panel. Try the same finding twice to see the duplicate check.
+5. In Rovo Chat, ask the "Security Triage" agent to triage a finding.
+
+## How it works
+
+1. A finding arrives through the Jira panel, the Rovo agent, or the web trigger (`POST /ingest`).
+2. `triageFinding()` in `src/triage.js` maps CVSS and CWE to severity, Jira priority, labels, and a story point estimate. It is a pure function, covered by unit tests in `test/`.
+3. The app searches for similar open issues with JQL (CWE and component) before creating anything.
+4. If no similar issue exists, it creates a new Jira ticket with the triage result and labels.
+
+## Structure
+
+- `manifest.yml`: Forge modules (Jira issue panel, issue action, scheduled trigger, web trigger, Rovo agent with two actions).
+- `src/index.js`: resolver and handlers for the panel, actions, webhook, and scheduled trigger.
+- `src/triage.js`: CVSS and CWE mapping to severity, priority, labels, and estimates.
+- `src/frontend/index.jsx`: UI Kit panel with the triage form.
+- `test/`: unit tests for the triage engine.
+
+## Status
+
+Production version 2.0.0 is deployed and installed on a live demo site. The full flow was verified end to end there: a SQL injection finding with CVSS 9.8 becomes a Critical ticket, highest priority, 8 story points. The demo video shows that real flow.
+
+Built on Atlassian Forge with Node.js 22.
